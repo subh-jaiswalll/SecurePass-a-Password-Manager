@@ -23,13 +23,13 @@ const userSchema = new Schema({
     required: true,
   },
 
-  resetPasswordToken : {
-    type : String,
+  resetPasswordToken: {
+    type: String,
   },
 
-  resetPasswordExpires : {
-    type : Date,
-  }
+  resetPasswordExpires: {
+    type: Date,
+  },
 });
 
 const userModel = mongoose.model("userModel", userSchema);

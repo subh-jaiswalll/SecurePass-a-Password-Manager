@@ -341,169 +341,140 @@ const generatePassword = async (req, res) => {
   }
 };
 
-
 const regeneratePassword = async (req, res) => {
-    try {
+  try {
+    const { id } = req.params;
+    const { length, type } = req.body;
 
-        const { id } = req.params;
-        const { length, type } = req.body;
-
-        // Validate password ID
-        if (!mongoose.isValidObjectId(id)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid password ID"
-            });
-        }
-
-        // Find existing password belonging to logged-in user
-        const existingPassword = await Password.findOne({
-            _id: id,
-            userId: req.user.id
-        });
-
-        if (!existingPassword) {
-            return res.status(404).json({
-                success: false,
-                message: "Password not found"
-            });
-        }
-
-        // Default values
-        const passwordLength = length || 16;
-        const passwordType = type || "mixed";
-
-        // Validate length
-        if (
-            !Number.isInteger(passwordLength) ||
-            passwordLength < 8 ||
-            passwordLength > 64
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Password length must be between 8 and 64"
-            });
-        }
-
-        // Character groups
-        const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        const lowercase = "abcdefghijklmnopqrstuvwxyz";
-        const numbers = "0123456789";
-        const symbols = "!@#$%^&*()_+-=";
-
-        let characters = "";
-        let requiredGroups = [];
-
-        // Select password type
-        if (passwordType === "digits") {
-
-            characters = numbers;
-            requiredGroups = [numbers];
-
-        } else if (passwordType === "alphabets") {
-
-            characters = uppercase + lowercase;
-            requiredGroups = [uppercase, lowercase];
-
-        } else if (passwordType === "alphanumeric") {
-
-            characters = uppercase + lowercase + numbers;
-            requiredGroups = [uppercase, lowercase, numbers];
-
-        } else if (passwordType === "symbols") {
-
-            characters = symbols;
-            requiredGroups = [symbols];
-
-        } else if (passwordType === "mixed") {
-
-            characters = uppercase + lowercase + numbers + symbols;
-
-            requiredGroups = [
-                uppercase,
-                lowercase,
-                numbers,
-                symbols
-            ];
-
-        } else {
-
-            return res.status(400).json({
-                success: false,
-                message: "Invalid password type"
-            });
-
-        }
-
-        // Generate password
-        let newPassword = "";
-
-        // Ensure required character groups
-        for (let group of requiredGroups) {
-
-            const randomIndex = crypto.randomInt(group.length);
-
-            newPassword += group[randomIndex];
-
-        }
-
-        // Generate remaining characters
-        for (let i = newPassword.length; i < passwordLength; i++) {
-
-            const randomIndex = crypto.randomInt(characters.length);
-
-            newPassword += characters[randomIndex];
-
-        }
-
-        // Shuffle password
-        const passwordArray = newPassword.split("");
-
-        for (let i = passwordArray.length - 1; i > 0; i--) {
-
-            const j = crypto.randomInt(i + 1);
-
-            const temp = passwordArray[i];
-
-            passwordArray[i] = passwordArray[j];
-
-            passwordArray[j] = temp;
-
-        }
-
-        newPassword = passwordArray.join("");
-
-        // Encrypt new password
-        const encryptedData = encryptPassword(newPassword);
-
-        // Update existing password
-        existingPassword.encryptedPassword =
-            encryptedData.encryptedPassword;
-
-        existingPassword.iv = encryptedData.iv;
-
-        existingPassword.authTag = encryptedData.authTag;
-
-        await existingPassword.save();
-
-        return res.status(200).json({
-            success: true,
-            message: "Password regenerated successfully",
-            password: newPassword,
-            length: passwordLength,
-            type: passwordType
-        });
-
-    } catch (err) {
-
-        console.log("Regenerate Password Error:", err);
-
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error"
-        });
-
+    // Validate password ID
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid password ID",
+      });
     }
+
+    // Find existing password belonging to logged-in user
+    const existingPassword = await Password.findOne({
+      _id: id,
+      userId: req.user.id,
+    });
+
+    if (!existingPassword) {
+      return res.status(404).json({
+        success: false,
+        message: "Password not found",
+      });
+    }
+
+    // Default values
+    const passwordLength = length || 16;
+    const passwordType = type || "mixed";
+
+    // Validate length
+    if (
+      !Number.isInteger(passwordLength) ||
+      passwordLength < 8 ||
+      passwordLength > 64
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Password length must be between 8 and 64",
+      });
+    }
+
+    // Character groups
+    const uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const lowercase = "abcdefghijklmnopqrstuvwxyz";
+    const numbers = "0123456789";
+    const symbols = "!@#$%^&*()_+-=";
+
+    let characters = "";
+    let requiredGroups = [];
+
+    // Select password type
+    if (passwordType === "digits") {
+      characters = numbers;
+      requiredGroups = [numbers];
+    } else if (passwordType === "alphabets") {
+      characters = uppercase + lowercase;
+      requiredGroups = [uppercase, lowercase];
+    } else if (passwordType === "alphanumeric") {
+      characters = uppercase + lowercase + numbers;
+      requiredGroups = [uppercase, lowercase, numbers];
+    } else if (passwordType === "symbols") {
+      characters = symbols;
+      requiredGroups = [symbols];
+    } else if (passwordType === "mixed") {
+      characters = uppercase + lowercase + numbers + symbols;
+
+      requiredGroups = [uppercase, lowercase, numbers, symbols];
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid password type",
+      });
+    }
+
+    // Generate password
+    let newPassword = "";
+
+    // Ensure required character groups
+    for (let group of requiredGroups) {
+      const randomIndex = crypto.randomInt(group.length);
+
+      newPassword += group[randomIndex];
+    }
+
+    // Generate remaining characters
+    for (let i = newPassword.length; i < passwordLength; i++) {
+      const randomIndex = crypto.randomInt(characters.length);
+
+      newPassword += characters[randomIndex];
+    }
+
+    // Shuffle password
+    const passwordArray = newPassword.split("");
+
+    for (let i = passwordArray.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(i + 1);
+
+      const temp = passwordArray[i];
+
+      passwordArray[i] = passwordArray[j];
+
+      passwordArray[j] = temp;
+    }
+
+    newPassword = passwordArray.join("");
+
+    // Encrypt new password
+    const encryptedData = encryptPassword(newPassword);
+
+    // Update existing password
+    existingPassword.encryptedPassword = encryptedData.encryptedPassword;
+
+    existingPassword.iv = encryptedData.iv;
+
+    existingPassword.authTag = encryptedData.authTag;
+
+    await existingPassword.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Password regenerated successfully",
+      password: newPassword,
+      length: passwordLength,
+      type: passwordType,
+    });
+  } catch (err) {
+    console.log("Regenerate Password Error:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
 };
 
 module.exports = {
