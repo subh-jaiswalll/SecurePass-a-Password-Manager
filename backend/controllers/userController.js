@@ -41,7 +41,6 @@ const registerUser = async (req, res) => {
       user: newUser,
     });
   } catch (err) {
-    console.log("Error ", err);
 
     return res.status(500).json({
       success: false,
